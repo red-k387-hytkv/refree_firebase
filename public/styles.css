@@ -447,3 +447,15 @@ body {
         background-color: #7a8f9b;
     }
 }
+
+@media (orientation: landscape) {
+    .content-box {
+        background-color: #116182;
+    }
+
+    @media (hover: none) {
+        .content-box:hover {
+            background-color: #116182;
+        }
+    }
+}
