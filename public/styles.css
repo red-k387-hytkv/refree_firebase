@@ -196,7 +196,7 @@ body {
     font-weight: bold;
 }
 
-@media (max-width: 430px) {
+@media (max-width: 480px) {
     .content {
         height: 100vh;
         height: 100dvh;
@@ -234,11 +234,11 @@ body {
     }
 
     .score {
-        font-size: clamp(4rem, 22vw, 5.75rem);
+        font-size: clamp(3rem, 14vw, 3.5rem);
     }
 
     .player {
-        font-size: clamp(2rem, 10vw, 2.75rem);
+        font-size: clamp(1.75rem, 8vw, 2.25rem);
     }
 }
 
