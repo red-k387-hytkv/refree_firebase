@@ -166,12 +166,24 @@ html, body {
 .bottom-button .content-box:last-child {
     margin-right: 0; /* 最後の要素の右側の余白を削除する */
 }
-.last-button .content-box {
-    flex: 1; /* 各要素の幅を均等にする */
-    margin-right: 10px; /* 各要素の間に隙間をつける */
-    height: 20px; /* ボタンの高さを40pxに設定 */
-    width: 100%; /* ボタンの幅を40pxに設定 */
+.undo-button {
+    display: flex;
+}
+.undo-button .content-box {
+    flex: 1;
+    min-height: 44px;
+    width: 100%;
     margin-bottom: 0px; /* 下部余白を削除 */
+}
+.undo-button .content-box:disabled {
+    background-color: #7a8f9b;
+    color: #eeeeee;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+.undo-button .content-box:disabled:hover {
+    background-color: #7a8f9b;
+    cursor: not-allowed;
 }
 .player {
     width: 50%; /* 親要素と同じ幅 */
