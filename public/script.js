@@ -258,7 +258,7 @@ function openPlayerMarkDialog(input) {
         .replace('{side}', side)
         .replace('{number}', input.value);
     document.getElementById('player-mark-text').value = mark ? mark.text : '';
-    document.getElementById('player-mark-color').value = mark ? mark.color : '#add8e6';
+    document.getElementById('player-mark-color').value = mark ? mark.color : '#ffffff';
     document.getElementById('player-mark-clear').disabled = !mark;
     document.getElementById('player-mark-error').hidden = true;
     updatePlayerMarkLanguage();
