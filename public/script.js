@@ -1,5 +1,38 @@
 let undoState = null;
 let playerEditState = null;
+let language = 'en';
+let fiveServeMode = false;
+let serveCounts = {
+    left: 0,
+    right: 0
+};
+
+const translations = {
+    en: {
+        switchCourts: 'Switch<br>Courts',
+        toggleServe: 'Toggle<br>Serve',
+        point: 'Point',
+        resetScores: 'Reset Scores',
+        resetPlayers: 'Reset Players',
+        resetAll: 'Reset All',
+        fiveServes: '5 Serves',
+        rotate: '5/5 Rotate',
+        undo: 'Undo',
+        language: '日本語'
+    },
+    ja: {
+        switchCourts: 'コート<br>交換',
+        toggleServe: 'サーブ<br>交代',
+        point: '得点',
+        resetScores: '得点リセット',
+        resetPlayers: '選手リセット',
+        resetAll: '全リセット',
+        fiveServes: '5本サーブ',
+        rotate: '5/5 ローテ',
+        undo: '戻る',
+        language: 'English'
+    }
+};
 
 function getGameState() {
     return {
@@ -11,7 +44,9 @@ function getGameState() {
         serveFlags: {
             left: document.getElementById('left-serve-flag').value,
             right: document.getElementById('right-serve-flag').value
-        }
+        },
+        fiveServeMode,
+        serveCounts: { ...serveCounts }
     };
 }
 
@@ -22,7 +57,9 @@ function statesAreEqual(first, second) {
             right: parseInt(state.scores.right, 10) || 0
         },
         players: state.players,
-        serveFlags: state.serveFlags
+        serveFlags: state.serveFlags,
+        fiveServeMode: state.fiveServeMode,
+        serveCounts: state.serveCounts
     });
 
     return JSON.stringify(comparable(first)) === JSON.stringify(comparable(second));
@@ -59,6 +96,10 @@ function undoLastAction() {
 
     document.getElementById('left-serve-flag').value = undoState.serveFlags.left;
     document.getElementById('right-serve-flag').value = undoState.serveFlags.right;
+    fiveServeMode = undoState.fiveServeMode;
+    serveCounts = { ...undoState.serveCounts };
+    updateLanguage();
+    updateFiveServeDisplay();
     updateServeHighlight();
 
     undoState = null;
@@ -91,6 +132,7 @@ function resetScores() {
 function resetScoresState() {
     document.getElementById('left-score').value = '0';
     document.getElementById('right-score').value = '0';
+    resetServeCounts();
 }
 
 function validateInput(input) {
@@ -112,6 +154,7 @@ function rotatePlayersClockwiseState(side) {
     playerIds.forEach((id, index) => {
         document.getElementById(id).value = playerValues[index];
     });
+    resetServeCountForServer(side);
 }
 
 function rotatePlayersCounterClockwise(side) {
@@ -129,6 +172,7 @@ function rotatePlayersCounterClockwiseState(side) {
     playerIds.forEach((id, index) => {
         document.getElementById(id).value = playerValues[index];
     });
+    resetServeCountForServer(side);
 }
 
 function resetPlayers(side) {
@@ -169,7 +213,9 @@ function toggleServeState() {
         leftServeFlag.value = '1';
         rightServeFlag.value = '0';
     }
+    resetServeCounts();
     updateServeHighlight();
+    updateFiveServeDisplay();
 }
 
 function updateServeHighlight() {
@@ -199,7 +245,18 @@ function swapCourtState() {
         leftPlayer.value = rightPlayer.value;
         rightPlayer.value = temp;
     }
-    toggleServeState();
+
+    const leftServeFlag = document.getElementById('left-serve-flag');
+    const rightServeFlag = document.getElementById('right-serve-flag');
+    const previousLeftServeFlag = leftServeFlag.value;
+    leftServeFlag.value = rightServeFlag.value;
+    rightServeFlag.value = previousLeftServeFlag;
+
+    const previousLeftCount = serveCounts.left;
+    serveCounts.left = serveCounts.right;
+    serveCounts.right = previousLeftCount;
+    updateServeHighlight();
+    updateFiveServeDisplay();
 }
 
 function scoreAndRotateRightTeam() {
@@ -207,7 +264,11 @@ function scoreAndRotateRightTeam() {
 }
 
 function scoreAndRotateRightTeamState() {
+    const alreadyServing = document.getElementById('right-serve-flag').value === '1';
     increaseScoreState('right');
+    if (alreadyServing) {
+        incrementServeCount('right');
+    }
 
     const rightServeFlag = document.getElementById('right-serve-flag');
     if (rightServeFlag.value === '0') {
@@ -221,7 +282,11 @@ function scoreAndRotateLeftTeam() {
 }
 
 function scoreAndRotateLeftTeamState() {
+    const alreadyServing = document.getElementById('left-serve-flag').value === '1';
     increaseScoreState('left');
+    if (alreadyServing) {
+        incrementServeCount('left');
+    }
 
     const leftServeFlag = document.getElementById('left-serve-flag');
     if (leftServeFlag.value === '0') {
@@ -234,6 +299,81 @@ function increaseScoreState(side) {
     const scoreBox = document.getElementById(`${side}-score`);
     const score = parseInt(scoreBox.value, 10) || 0;
     scoreBox.value = score + 1;
+}
+
+function resetServeCounts() {
+    serveCounts.left = 0;
+    serveCounts.right = 0;
+    updateFiveServeDisplay();
+}
+
+function resetServeCountForServer(side) {
+    if (document.getElementById(`${side}-serve-flag`).value === '1') {
+        serveCounts[side] = 0;
+        updateFiveServeDisplay();
+    }
+}
+
+function incrementServeCount(side) {
+    if (fiveServeMode) {
+        serveCounts[side] = Math.min(serveCounts[side] + 1, 5);
+        updateFiveServeDisplay();
+    }
+}
+
+function toggleFiveServeMode() {
+    performAction(() => {
+        fiveServeMode = !fiveServeMode;
+        if (!fiveServeMode) {
+            serveCounts.left = 0;
+            serveCounts.right = 0;
+        }
+        updateFiveServeDisplay();
+    });
+}
+
+function toggleLanguage() {
+    language = language === 'en' ? 'ja' : 'en';
+    updateLanguage();
+    updateFiveServeDisplay();
+}
+
+function updateLanguage() {
+    const text = translations[language];
+    document.documentElement.lang = language;
+    document.getElementById('switch-courts-button').innerHTML = text.switchCourts;
+    document.getElementById('toggle-serve-button').innerHTML = text.toggleServe;
+    document.querySelectorAll('.point-button').forEach(button => {
+        button.textContent = text.point;
+    });
+    document.getElementById('reset-scores-button').textContent = text.resetScores;
+    document.getElementById('reset-players-button').textContent = text.resetPlayers;
+    document.getElementById('reset-all-button').textContent = text.resetAll;
+    document.getElementById('undo-button').textContent = text.undo;
+    document.getElementById('language-button').textContent = text.language;
+}
+
+function updateFiveServeDisplay() {
+    const modeButton = document.getElementById('five-serve-button');
+    const text = translations[language];
+    modeButton.textContent = `${text.fiveServes}: ${fiveServeMode ? 'ON' : 'OFF'}`;
+    modeButton.setAttribute('aria-pressed', String(fiveServeMode));
+    modeButton.classList.toggle('five-serve-enabled', fiveServeMode);
+
+    ['left', 'right'].forEach(side => {
+        const count = serveCounts[side];
+        const hasServe = document.getElementById(`${side}-serve-flag`).value === '1';
+        const visibleCount = fiveServeMode && hasServe && count > 0;
+        const panel = document.querySelector(`.${side}-score`);
+        const badge = document.getElementById(`${side}-serve-count`);
+
+        panel.classList.toggle('five-serve-counting', visibleCount && count < 5);
+        panel.classList.toggle('five-serve-rotate', visibleCount && count === 5);
+        badge.textContent = visibleCount
+            ? (count === 5 ? text.rotate : `${count}/5`)
+            : '';
+        badge.hidden = !visibleCount;
+    });
 }
 
 function initializeUndoControls() {
@@ -251,7 +391,9 @@ function initializeUndoControls() {
             playerEditState = null;
         });
     });
+    updateLanguage();
     updateServeHighlight();
+    updateFiveServeDisplay();
     updateUndoButton();
 }
 

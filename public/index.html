@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Volleyball Referee</title>
-    <link rel="stylesheet" href="styles.css?v=20261129-mobile-99-fit">
-    <script src="script.js?v=20261129-undo" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20261129-five-serve">
+    <script src="script.js?v=20261129-five-serve" defer></script>
 </head>
 <body>
     <main class="content">
@@ -16,8 +16,8 @@
             <button class="content-box" onclick="increaseScore('right')">+</button>
         </div>
         <div class="middle-button">
-            <button class="content-box" onclick="swapCourt()">Switch<br>Courts</button>
-            <button class="content-box" onclick="toggleServe()">Toggle<br>Serve</button>
+            <button id="switch-courts-button" class="content-box" onclick="swapCourt()">Switch<br>Courts</button>
+            <button id="toggle-serve-button" class="content-box" onclick="toggleServe()">Toggle<br>Serve</button>
         </div>
         <div class="rotation-button">
             <button class="content-box" onclick="rotatePlayersClockwise('left')"><img src="./img/rotation.png" height="30" width="30"></button>
@@ -28,15 +28,17 @@
         <div class="scoreboard">
             <div class="left-score">
                 <input id="left-score" class="score" type="text" maxlength="2" oninput="validateInput(this)" placeholder="0" readonly>
+                <span id="left-serve-count" class="serve-count" aria-live="polite"></span>
             </div>
             <div class="right-score">
                 <input id="right-score" class="score" type="text" maxlength="2" oninput="validateInput(this)" placeholder="0" readonly>
+                <span id="right-serve-count" class="serve-count" aria-live="polite"></span>
             </div>
         </div>
 
         <div class="main-button">
-            <button class="content-box" onclick="scoreAndRotateLeftTeam()">Point</button>
-            <button class="content-box" onclick="scoreAndRotateRightTeam()">Point</button>
+            <button class="point-button content-box" onclick="scoreAndRotateLeftTeam()">Point</button>
+            <button class="point-button content-box" onclick="scoreAndRotateRightTeam()">Point</button>
         </div>
         <div class="coat">
             <div class="left-coat">
@@ -59,11 +61,13 @@
             </div>
         </div>
         <div class="bottom-button">
-            <button class="content-box" onclick="resetScores()">Reset Scores</button>
-            <button class="content-box" onclick="resetAllPlayers()">Reset Players</button>
-            <button class="content-box" onclick="resetAll()">Reset All</button>
+            <button id="reset-scores-button" class="content-box" onclick="resetScores()">Reset Scores</button>
+            <button id="reset-players-button" class="content-box" onclick="resetAllPlayers()">Reset Players</button>
+            <button id="reset-all-button" class="content-box" onclick="resetAll()">Reset All</button>
         </div>
-        <div class="undo-button">
+        <div class="footer-controls">
+            <button id="five-serve-button" class="content-box" onclick="toggleFiveServeMode()" aria-pressed="false">5 Serves: OFF</button>
+            <button id="language-button" class="content-box" type="button" onclick="toggleLanguage()">日本語</button>
             <button id="undo-button" class="content-box" onclick="undoLastAction()" disabled>Undo</button>
         </div>
     </main>

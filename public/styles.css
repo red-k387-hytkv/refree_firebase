@@ -105,11 +105,42 @@ body {
 
 .left-score,
 .right-score {
+    position: relative;
     min-width: 0;
     padding: 4px;
     overflow: hidden;
     border: 1px solid #000000;
     background-color: lightsteelblue;
+}
+
+.serve-count {
+    position: absolute;
+    z-index: 1;
+    top: 7px;
+    right: 8px;
+    max-width: calc(100% - 16px);
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.75);
+    color: #493800;
+    font-size: clamp(0.65rem, 2.8vw, 0.78rem);
+    font-weight: bold;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.five-serve-counting .score {
+    background-color: #fff8c9;
+}
+
+.five-serve-rotate .score {
+    background-color: #ffdd59;
+}
+
+.five-serve-rotate .serve-count {
+    background: rgba(255, 255, 255, 0.9);
+    color: #5b3600;
 }
 
 .score,
@@ -167,25 +198,31 @@ body {
     -moz-appearance: textfield;
 }
 
-.undo-button {
-    display: flex;
+.footer-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    flex-shrink: 0;
     margin-top: auto;
 }
 
-.undo-button .content-box {
-    flex: 1;
+.footer-controls .content-box {
     width: 100%;
     min-height: 48px;
 }
 
-.undo-button .content-box:disabled {
+.footer-controls .five-serve-enabled {
+    background-color: #c77c00;
+}
+
+.footer-controls .content-box:disabled {
     background-color: #7a8f9b;
     color: #eeeeee;
     cursor: not-allowed;
     opacity: 0.7;
 }
 
-.undo-button .content-box:disabled:hover {
+.footer-controls .content-box:disabled:hover {
     background-color: #7a8f9b;
     cursor: not-allowed;
 }
@@ -212,7 +249,7 @@ body {
         padding: 2px 4px;
     }
 
-    .undo-button .content-box {
+    .footer-controls .content-box {
         min-height: 44px;
         height: 44px;
     }
@@ -282,7 +319,7 @@ body {
         background-color: #064566;
     }
 
-    .undo-button .content-box:disabled:hover {
+    .footer-controls .content-box:disabled:hover {
         background-color: #7a8f9b;
     }
 }
