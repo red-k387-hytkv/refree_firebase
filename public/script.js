@@ -1,6 +1,10 @@
 let undoState = null;
 let playerEditState = null;
 let language = 'en';
+let wakeLockSentinel = null;
+let wakeLockRequest = null;
+let wakeLockGeneration = 0;
+let wakeLockState = 'idle';
 let fiveServeMode = false;
 let serveCounts = {
     left: 0,
@@ -18,7 +22,9 @@ const translations = {
         fiveServes: '5 Serves',
         rotate: '5/5 Rotate',
         undo: 'Undo',
-        language: '日本語'
+        language: '日本語',
+        screenAwake: 'Screen awake',
+        keepScreenAwake: 'Keep screen awake'
     },
     ja: {
         switchCourts: 'コート<br>交換',
@@ -30,7 +36,9 @@ const translations = {
         fiveServes: '5本サーブ',
         rotate: '5/5 ローテ',
         undo: '戻る',
-        language: 'English'
+        language: 'English',
+        screenAwake: '画面点灯中',
+        keepScreenAwake: '画面を点けたままにする'
     }
 };
 
@@ -351,6 +359,7 @@ function updateLanguage() {
     document.getElementById('reset-all-button').textContent = text.resetAll;
     document.getElementById('undo-button').textContent = text.undo;
     document.getElementById('language-button').textContent = text.language;
+    updateWakeLockDisplay();
 }
 
 function updateFiveServeDisplay() {
@@ -376,6 +385,116 @@ function updateFiveServeDisplay() {
     });
 }
 
+async function requestScreenWakeLock() {
+    if (
+        !navigator.wakeLock
+        || typeof navigator.wakeLock.request !== 'function'
+        || document.visibilityState !== 'visible'
+    ) {
+        return;
+    }
+    if (wakeLockSentinel || wakeLockRequest) {
+        return;
+    }
+
+    const requestGeneration = ++wakeLockGeneration;
+    let request = null;
+    wakeLockState = 'requesting';
+    updateWakeLockDisplay();
+
+    try {
+        request = navigator.wakeLock.request('screen');
+        wakeLockRequest = request;
+        const sentinel = await request;
+        if (requestGeneration !== wakeLockGeneration || document.visibilityState !== 'visible') {
+            await sentinel.release();
+            return;
+        }
+
+        wakeLockSentinel = sentinel;
+        wakeLockState = 'active';
+        sentinel.addEventListener('release', () => {
+            if (wakeLockSentinel !== sentinel) {
+                return;
+            }
+            wakeLockSentinel = null;
+            wakeLockState = 'idle';
+            updateWakeLockDisplay();
+        }, { once: true });
+        updateWakeLockDisplay();
+    } catch (error) {
+        if (requestGeneration === wakeLockGeneration) {
+            wakeLockState = 'failed';
+            updateWakeLockDisplay();
+        }
+    } finally {
+        if (request && wakeLockRequest === request) {
+            wakeLockRequest = null;
+            if (
+                requestGeneration !== wakeLockGeneration
+                && wakeLockState === 'requesting'
+            ) {
+                wakeLockState = 'idle';
+                updateWakeLockDisplay();
+            }
+            if (
+                document.visibilityState === 'visible'
+                && !wakeLockSentinel
+                && wakeLockState === 'idle'
+            ) {
+                requestScreenWakeLock();
+            }
+        }
+    }
+}
+
+async function releaseScreenWakeLock(invalidatePending = true) {
+    if (invalidatePending) {
+        wakeLockGeneration++;
+    }
+
+    const sentinel = wakeLockSentinel;
+    wakeLockSentinel = null;
+    if (sentinel) {
+        try {
+            await sentinel.release();
+        } catch (error) {
+            // The browser may have released the lock before this call.
+        }
+    }
+    if (!wakeLockRequest) {
+        wakeLockState = 'idle';
+        updateWakeLockDisplay();
+    }
+}
+
+function updateWakeLockDisplay() {
+    const container = document.getElementById('wake-lock-status');
+    const message = document.getElementById('wake-lock-message');
+    const retry = document.getElementById('wake-lock-retry');
+    if (!container || !message || !retry) {
+        return;
+    }
+
+    const text = translations[language];
+    message.textContent = text.screenAwake;
+    retry.textContent = text.keepScreenAwake;
+
+    const isActive = wakeLockState === 'active' && wakeLockSentinel !== null;
+    const canRetry = wakeLockState === 'failed';
+    container.hidden = !isActive && !canRetry;
+    message.hidden = !isActive;
+    retry.hidden = !canRetry;
+}
+
+function handleWakeLockVisibilityChange() {
+    if (document.visibilityState === 'visible') {
+        requestScreenWakeLock();
+        return;
+    }
+    releaseScreenWakeLock();
+}
+
 function initializeUndoControls() {
     document.querySelectorAll('.coat .player').forEach(input => {
         input.addEventListener('focus', () => {
@@ -395,6 +514,10 @@ function initializeUndoControls() {
     updateServeHighlight();
     updateFiveServeDisplay();
     updateUndoButton();
+    updateWakeLockDisplay();
+    document.addEventListener('visibilitychange', handleWakeLockVisibilityChange);
+    window.addEventListener('pagehide', () => releaseScreenWakeLock());
+    requestScreenWakeLock();
 }
 
 document.addEventListener('DOMContentLoaded', initializeUndoControls);

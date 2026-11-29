@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Volleyball Referee</title>
-    <link rel="stylesheet" href="styles.css?v=20261129-five-serve">
-    <script src="script.js?v=20261129-five-serve" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20261129-wake-lock">
+    <script src="script.js?v=20261129-wake-lock" defer></script>
 </head>
 <body>
     <main class="content">
@@ -71,5 +71,9 @@
             <button id="undo-button" class="content-box" onclick="undoLastAction()" disabled>Undo</button>
         </div>
     </main>
+    <div id="wake-lock-status" class="wake-lock-status" aria-live="polite" hidden>
+        <span id="wake-lock-message" hidden></span>
+        <button id="wake-lock-retry" type="button" onclick="requestScreenWakeLock()" hidden>Keep screen awake</button>
+    </div>
 </body>
 </html>
