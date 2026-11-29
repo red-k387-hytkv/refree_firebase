@@ -11,8 +11,8 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="icons/app-icon.svg">
     <link rel="apple-touch-icon" href="icons/app-icon-192.png">
-    <link rel="stylesheet" href="styles.css?v=20261129-pwa">
-    <script src="script.js?v=20261129-pwa" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20261129-nowake">
+    <script src="script.js?v=20261129-nowake" defer></script>
 </head>
 <body>
     <main class="content">
@@ -78,10 +78,6 @@
             <button id="undo-button" class="content-box" onclick="undoLastAction()" disabled>Undo</button>
         </div>
     </main>
-    <div id="wake-lock-status" class="wake-lock-status" aria-live="polite" hidden>
-        <span id="wake-lock-message" hidden></span>
-        <button id="wake-lock-retry" type="button" onclick="requestScreenWakeLock()" hidden>Keep screen awake</button>
-    </div>
     <aside id="pwa-guidance" class="pwa-guidance" aria-live="polite" hidden>
         <span id="pwa-guidance-message"></span>
         <button id="pwa-install-button" type="button" hidden></button>

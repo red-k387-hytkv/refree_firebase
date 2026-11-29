@@ -25,8 +25,6 @@ const translations = {
         rotate: '5/5 Rotate',
         undo: 'Undo',
         language: '日本語',
-        screenAwake: 'Screen awake',
-        keepScreenAwake: 'Keep screen awake',
         offlineReady: 'Offline ready. Add from the browser menu.',
         iosInstall: 'To install: Share → Add to Home Screen',
         install: 'Install app',
@@ -43,8 +41,6 @@ const translations = {
         rotate: '5/5 ローテ',
         undo: '戻る',
         language: 'English',
-        screenAwake: '画面点灯中',
-        keepScreenAwake: '画面を点けたままにする',
         offlineReady: 'オフライン利用できます。ブラウザのメニューから追加してください。',
         iosInstall: 'インストール: 共有 → ホーム画面に追加',
         install: 'アプリを追加',
@@ -369,7 +365,6 @@ function updateLanguage() {
     document.getElementById('reset-all-button').textContent = text.resetAll;
     document.getElementById('undo-button').textContent = text.undo;
     document.getElementById('language-button').textContent = text.language;
-    updateWakeLockDisplay();
     updatePwaGuidance();
 }
 
@@ -411,7 +406,6 @@ async function requestScreenWakeLock() {
     const requestGeneration = ++wakeLockGeneration;
     let request = null;
     wakeLockState = 'requesting';
-    updateWakeLockDisplay();
 
     try {
         request = navigator.wakeLock.request('screen');
@@ -430,13 +424,10 @@ async function requestScreenWakeLock() {
             }
             wakeLockSentinel = null;
             wakeLockState = 'idle';
-            updateWakeLockDisplay();
         }, { once: true });
-        updateWakeLockDisplay();
     } catch (error) {
         if (requestGeneration === wakeLockGeneration) {
             wakeLockState = 'failed';
-            updateWakeLockDisplay();
         }
     } finally {
         if (request && wakeLockRequest === request) {
@@ -446,7 +437,6 @@ async function requestScreenWakeLock() {
                 && wakeLockState === 'requesting'
             ) {
                 wakeLockState = 'idle';
-                updateWakeLockDisplay();
             }
             if (
                 document.visibilityState === 'visible'
@@ -475,27 +465,7 @@ async function releaseScreenWakeLock(invalidatePending = true) {
     }
     if (!wakeLockRequest) {
         wakeLockState = 'idle';
-        updateWakeLockDisplay();
     }
-}
-
-function updateWakeLockDisplay() {
-    const container = document.getElementById('wake-lock-status');
-    const message = document.getElementById('wake-lock-message');
-    const retry = document.getElementById('wake-lock-retry');
-    if (!container || !message || !retry) {
-        return;
-    }
-
-    const text = translations[language];
-    message.textContent = text.screenAwake;
-    retry.textContent = text.keepScreenAwake;
-
-    const isActive = wakeLockState === 'active' && wakeLockSentinel !== null;
-    const canRetry = wakeLockState === 'failed';
-    container.hidden = !isActive && !canRetry;
-    message.hidden = !isActive;
-    retry.hidden = !canRetry;
 }
 
 function handleWakeLockVisibilityChange() {
@@ -591,7 +561,6 @@ function initializeUndoControls() {
     updateServeHighlight();
     updateFiveServeDisplay();
     updateUndoButton();
-    updateWakeLockDisplay();
     document.addEventListener('visibilitychange', handleWakeLockVisibilityChange);
     window.addEventListener('pagehide', () => releaseScreenWakeLock());
     document.getElementById('pwa-install-button').addEventListener('click', installPwa);

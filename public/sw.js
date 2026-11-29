@@ -1,10 +1,10 @@
 // Bump this value whenever the atomic app-shell file set changes.
-const CACHE_VERSION = 'volleyball-referee-20261129-pwa-1';
+const CACHE_VERSION = 'volleyball-referee-20261129-nowake-1';
 const APP_SHELL = [
     './',
     './index.html',
-    './styles.css?v=20261129-pwa',
-    './script.js?v=20261129-pwa',
+    './styles.css?v=20261129-nowake',
+    './script.js?v=20261129-nowake',
     './manifest.webmanifest',
     './img/rotation.png',
     './img/revers.png',
