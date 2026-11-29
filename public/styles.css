@@ -1,199 +1,288 @@
-html, body {
-    height: 100%; /* ビューポートの高さに合わせる */
+:root {
+    font-family: Arial, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+    background-color: #ffffff;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
     margin: 0;
-    padding: 0;
+    overflow-x: hidden;
 }
 
 .content {
-    height: 100%; /* ビューポートの高さに合わせる */
-    padding: 0;
     display: flex;
     flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 2px);
 }
 
 .content-box {
-    margin-bottom: 10px;
-}
-/* ボタンの基本スタイル */
-.content-box {
-    margin-bottom: 10px;
-    background-color: #064566; 
-    color: white; /* 文字色を白に */
-    border: none; /* ボーダーを削除 */
-    font-size: 10px; /* フォントサイズを大きく */
-    border-radius: 5px; /* 角を丸く */
-    transition: background-color 0.3s, color 0.3s; /* スムーズな色変更 */
-    border: 1px solid black; /* 黒いボーダーを追加 */
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 6px;
+    border: 1px solid #000000;
+    border-radius: 5px;
+    background-color: #064566;
+    color: #ffffff;
+    font-size: clamp(0.75rem, 3.2vw, 0.9rem);
+    line-height: 1.1;
+    text-align: center;
+    overflow-wrap: anywhere;
+    transition: background-color 0.3s, color 0.3s;
+    touch-action: manipulation;
 }
 
-/* ボタンにマウスを乗せた時のホバー効果 */
 .content-box:hover {
-    background-color: #ff9e50; /* 暗めのブルーに変更 */
-    color: #ffffff; /* 念の為、白を指定 */
-    cursor: pointer; /* カーソルをポインターに */
+    background-color: #ff9e50;
+    color: #ffffff;
+    cursor: pointer;
 }
+
+.top-button,
+.middle-button,
+.rotation-button,
+.main-button,
+.bottom-button {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    flex-shrink: 0;
+}
+
 .top-button {
-    display: flex;
-    flex-direction: row; /* 要素を水平に並べる */
-    justify-content: space-between; /* 要素を等間隔で配置 */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.middle-button {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rotation-button {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .top-button .content-box {
-    flex: 1; /* 各要素の幅を均等にする */
-    margin-right: 10px; /* 各要素の間に隙間をつける */
-    height: 40px; /* ボタンの高さを40pxに設定 */
-    width: 40px; /* ボタンの幅を40pxに設定 */
-    margin-top: 0px; /* 上部余白を削除 */
-    margin-bottom: 0px; /* 下部余白を削除 */
+    font-size: clamp(2rem, 8vw, 2.5rem);
+    line-height: 1;
 }
 
-.top-button .content-box:last-child {
-    margin-right: 0; /* 最後の要素の右側の余白を削除する */
+.rotation-button img {
+    display: block;
+    width: clamp(24px, 7vw, 30px);
+    height: clamp(24px, 7vw, 30px);
+    margin: auto;
+}
+
+.main-button {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bottom-button {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .scoreboard {
-    display: flex;
-    flex: 1; /* スコアボードが残りの高さの2/7を占める */
-    background-color: #16365e; 
+    display: grid;
+    flex: 0 0 clamp(110px, 22dvh, 176px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+    background-color: #16365e;
 }
 
 .left-score,
 .right-score {
-    flex: 1; /* 左右のスコアが同じ割合で横に配置 */
-    background-color: lightsteelblue; 
-    border: 1px solid black; /* 黒いボーダーを追加 */
-    border-left-color: black;
-    padding: 4px; /* 内側の余白 */
+    min-width: 0;
+    padding: 4px;
+    overflow: hidden;
+    border: 1px solid #000000;
+    background-color: lightsteelblue;
 }
-.score {
-    width: 100%; /* 親要素と同じ幅 */
-    height: 100%; /* 親要素と同じ高さ */
-    box-sizing: border-box; /* パディングとボーダーを含むサイズ計算 */
-    top: 0; /* 親要素の上端に合わせる */
-    left: 0; /* 親要素の左端に合わせる */
-    font-size: 100px;
+
+.score,
+.player {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0 2px;
+    border-width: 1px;
+    border-radius: 5px;
     text-align: center;
-
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
 }
+
+.score {
+    font-size: clamp(4rem, 23vw, 7rem);
+}
+
 .coat {
-    display: flex;
-    flex: 2; /* コート全体が残りの高さの3/7を占める */
+    display: grid;
+    flex: 1 0 clamp(210px, 36dvh, 360px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+    min-height: 210px;
+    background-color: #ffffff;
 }
-
 
 .left-coat,
 .right-coat {
-    display: flex;
-    flex-direction: row; /* 横方向に配置 */
-    flex: 1; /* 左右均等に配置 */
-    flex-wrap: wrap; /* 要素を折り返す */
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    min-width: 0;
+    min-height: 0;
+    padding: 2px;
 }
 
-.left-coat .content-box,
-.right-coat .content-box {
-    flex: 1 1 50%; /* 2列に配置 */
-    height: 33.33%; /* 高さを均等に3分割 */
-    box-sizing: border-box; /* ボックスサイズ設定 */
-    padding: 4px; /* 内側の余白 */
-    background-color: lightsteelblue; /* ボックスの背景色 */
-    border: 1px solid black; /* 黒いボーダーを追加 */
-    margin-bottom: 0px; /* 下部余白を削除 */
+.player {
+    min-height: 0;
+    font-size: clamp(2rem, 10vw, 3.5rem);
+    background-color: #ffffff;
 }
 
-.left-coat{
-    border-right-color: red;
-}
-.left-coat {
-    background-color: white; /* LightSteelBlue */
-}
-
-.right-coat {
-    background-color: white; /* LightBlue */
-}
-.player{
-    border-radius: 5px; /* 角を丸く */
-    font-size: 60px;
+.player::-webkit-outer-spin-button,
+.player::-webkit-inner-spin-button {
+    margin: 0;
+    appearance: none;
 }
 
-@media only screen and (min-device-width: 375px) and (max-device-width: 667px) {
-    /* iPhone landscape and portrait styles */
-    .content {
-        padding: 0;
-    }
+.player {
+    -moz-appearance: textfield;
 }
-.middle-button {
-    display: flex;
-    flex-direction: row; /* 要素を水平に並べる */
-    justify-content: space-between; /* 要素を等間隔で配置 */
-}
-.middle-button .content-box {
-    flex: 1; /* 各要素の幅を均等にする */
-    margin-right: 10px; /* 各要素の間に隙間をつける */
-    height: 40px; /* ボタンの高さを40pxに設定 */
-    width: 55px; /* ボタンの幅を40pxに設定 */
-    margin-bottom: 0px; /* 下部余白を削除 */
-}
-.middle-button .content-box:last-child {
-    margin-right: 0; /* 最後の要素の右側の余白を削除する */
-}
-.main-button {
-    display: flex;
-    flex-direction: row; /* 要素を水平に並べる */
-    justify-content: space-between; /* 要素を等間隔で配置 */
-}
-.main-button .content-box {
-    flex: 1; /* 各要素の幅を均等にする */
-    margin-right: 10px; /* 各要素の間に隙間をつける */
-    height: 40px; /* ボタンの高さを40pxに設定 */
-    width: 55px; /* ボタンの幅を40pxに設定 */
-    margin-bottom: 0px; /* 下部余白を削除 */
-}
-.main-button .content-box:last-child {
-    margin-right: 0; /* 最後の要素の右側の余白を削除する */
-}
-.bottom-button {
-    display: flex;
-    flex-direction: row; /* 要素を水平に並べる */
-    justify-content: space-between; /* 要素を等間隔で配置 */
-}
-.bottom-button .content-box {
-    flex: 1; /* 各要素の幅を均等にする */
-    margin-right: 10px; /* 各要素の間に隙間をつける */
-    height: 40px; /* ボタンの高さを40pxに設定 */
-    width: 55px; /* ボタンの幅を40pxに設定 */
-    margin-bottom: 0px; /* 下部余白を削除 */
-}
-.bottom-button .content-box:last-child {
-    margin-right: 0; /* 最後の要素の右側の余白を削除する */
-}
+
 .undo-button {
     display: flex;
+    margin-top: auto;
 }
+
 .undo-button .content-box {
     flex: 1;
-    min-height: 44px;
     width: 100%;
-    margin-bottom: 0px; /* 下部余白を削除 */
+    min-height: 48px;
 }
+
 .undo-button .content-box:disabled {
     background-color: #7a8f9b;
     color: #eeeeee;
     cursor: not-allowed;
     opacity: 0.7;
 }
+
 .undo-button .content-box:disabled:hover {
     background-color: #7a8f9b;
     cursor: not-allowed;
 }
-.player {
-    width: 50%; /* 親要素と同じ幅 */
-    height: 33%; /* 親要素と同じ高さ */
-    box-sizing: border-box; /* パディングとボーダーを含むサイズ計算 */
-    top: 0; /* 親要素の上端に合わせる */
-    left: 0; /* 親要素の左端に合わせる */
-}
+
 .serve-highlight {
-    background-color: #ffdd59; /* 明るい黄色の背景 */
-    color: #000000; /* 黒色のテキスト */
-    font-weight: bold; /* テキストを太字に */
+    background-color: #ffdd59;
+    color: #000000;
+    font-weight: bold;
+}
+
+@media (max-width: 430px) {
+    .content {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        gap: 3px;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 2px);
+        overflow: hidden;
+    }
+
+    .content-box {
+        min-height: 44px;
+        height: 44px;
+        padding: 2px 4px;
+    }
+
+    .undo-button .content-box {
+        min-height: 44px;
+        height: 44px;
+    }
+
+    .scoreboard {
+        flex-basis: clamp(92px, 17dvh, 118px);
+        min-height: 0;
+    }
+
+    .coat {
+        flex-basis: 0;
+        min-height: 0;
+    }
+
+    .left-coat,
+    .right-coat {
+        gap: 1px;
+        padding: 1px;
+    }
+
+    .score {
+        font-size: clamp(4rem, 22vw, 5.75rem);
+    }
+
+    .player {
+        font-size: clamp(2rem, 10vw, 2.75rem);
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .content {
+        height: auto;
+        min-height: 100dvh;
+        gap: 3px;
+        overflow: visible;
+    }
+
+    .middle-button {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rotation-button {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .scoreboard {
+        flex-basis: 100px;
+        min-height: 100px;
+    }
+
+    .score {
+        font-size: clamp(3.5rem, 16vh, 5rem);
+    }
+
+    .coat {
+        flex-basis: 180px;
+        min-height: 180px;
+    }
+
+    .player {
+        font-size: clamp(1.75rem, 9vh, 2.75rem);
+    }
+}
+
+@media (hover: none) {
+    .content-box:hover {
+        background-color: #064566;
+    }
+
+    .undo-button .content-box:disabled:hover {
+        background-color: #7a8f9b;
+    }
 }
