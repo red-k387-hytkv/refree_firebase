@@ -6,6 +6,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 html {
     min-height: 100%;
     background-color: #ffffff;
@@ -253,6 +257,44 @@ body {
     color: #ffffff;
     font: inherit;
     white-space: nowrap;
+}
+
+.pwa-guidance {
+    position: fixed;
+    z-index: 9;
+    right: 8px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: min(360px, calc(100vw - 16px));
+    padding: 6px 8px;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.96);
+    color: #174d65;
+    font-size: clamp(0.68rem, 2.8vw, 0.78rem);
+    line-height: 1.25;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.pwa-guidance button {
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 3px 7px;
+    border: 0;
+    border-radius: 4px;
+    background: #064566;
+    color: #ffffff;
+    font: inherit;
+}
+
+.pwa-guidance #pwa-guidance-close {
+    min-width: 30px;
+    padding: 3px;
+    background: transparent;
+    color: #174d65;
+    font-size: 1.1rem;
 }
 
 .serve-highlight {

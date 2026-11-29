@@ -5,6 +5,8 @@ let wakeLockSentinel = null;
 let wakeLockRequest = null;
 let wakeLockGeneration = 0;
 let wakeLockState = 'idle';
+let deferredInstallPrompt = null;
+let pwaGuidanceKind = 'checking';
 let fiveServeMode = false;
 let serveCounts = {
     left: 0,
@@ -24,7 +26,11 @@ const translations = {
         undo: 'Undo',
         language: '日本語',
         screenAwake: 'Screen awake',
-        keepScreenAwake: 'Keep screen awake'
+        keepScreenAwake: 'Keep screen awake',
+        offlineReady: 'Offline ready. Add from the browser menu.',
+        iosInstall: 'To install: Share → Add to Home Screen',
+        install: 'Install app',
+        offlineUnavailable: 'Offline install unavailable. Online play still works.'
     },
     ja: {
         switchCourts: 'コート<br>交換',
@@ -38,7 +44,11 @@ const translations = {
         undo: '戻る',
         language: 'English',
         screenAwake: '画面点灯中',
-        keepScreenAwake: '画面を点けたままにする'
+        keepScreenAwake: '画面を点けたままにする',
+        offlineReady: 'オフライン利用できます。ブラウザのメニューから追加してください。',
+        iosInstall: 'インストール: 共有 → ホーム画面に追加',
+        install: 'アプリを追加',
+        offlineUnavailable: 'オフライン機能非対応。オンライン利用はできます。'
     }
 };
 
@@ -360,6 +370,7 @@ function updateLanguage() {
     document.getElementById('undo-button').textContent = text.undo;
     document.getElementById('language-button').textContent = text.language;
     updateWakeLockDisplay();
+    updatePwaGuidance();
 }
 
 function updateFiveServeDisplay() {
@@ -495,6 +506,72 @@ function handleWakeLockVisibilityChange() {
     releaseScreenWakeLock();
 }
 
+function isPwaInstalled() {
+    return window.matchMedia('(display-mode: standalone)').matches
+        || window.navigator.standalone === true;
+}
+
+function updatePwaGuidance(kind = pwaGuidanceKind) {
+    const container = document.getElementById('pwa-guidance');
+    const text = document.getElementById('pwa-guidance-message');
+    const installButton = document.getElementById('pwa-install-button');
+    if (kind !== pwaGuidanceKind) {
+        pwaGuidanceKind = kind;
+    }
+    if (
+        !container
+        || !text
+        || !installButton
+        || isPwaInstalled()
+        || pwaGuidanceKind === 'checking'
+    ) {
+        if (container) {
+            container.hidden = true;
+        }
+        return;
+    }
+
+    const copy = translations[language];
+    text.textContent = copy[pwaGuidanceKind];
+    installButton.textContent = copy.install;
+    installButton.hidden = deferredInstallPrompt === null;
+    container.hidden = false;
+}
+
+async function installPwa() {
+    if (!deferredInstallPrompt) {
+        return;
+    }
+    const prompt = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    await prompt.prompt();
+    await prompt.userChoice;
+    updatePwaGuidance();
+}
+
+async function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) {
+        updatePwaGuidance('offlineUnavailable');
+        return;
+    }
+
+    try {
+        const registration = await navigator.serviceWorker.register('./sw.js');
+        await navigator.serviceWorker.ready;
+        if (registration.installing) {
+            registration.installing.addEventListener('statechange', () => {
+                if (registration.installing === null) {
+                    updatePwaGuidance();
+                }
+            });
+        }
+        const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        updatePwaGuidance(ios ? 'iosInstall' : 'offlineReady');
+    } catch (error) {
+        updatePwaGuidance('offlineUnavailable');
+    }
+}
+
 function initializeUndoControls() {
     document.querySelectorAll('.coat .player').forEach(input => {
         input.addEventListener('focus', () => {
@@ -517,7 +594,21 @@ function initializeUndoControls() {
     updateWakeLockDisplay();
     document.addEventListener('visibilitychange', handleWakeLockVisibilityChange);
     window.addEventListener('pagehide', () => releaseScreenWakeLock());
+    document.getElementById('pwa-install-button').addEventListener('click', installPwa);
+    document.getElementById('pwa-guidance-close').addEventListener('click', () => {
+        document.getElementById('pwa-guidance').hidden = true;
+    });
+    window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        updatePwaGuidance('offlineReady');
+    });
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        document.getElementById('pwa-guidance').hidden = true;
+    });
     requestScreenWakeLock();
+    registerServiceWorker();
 }
 
 document.addEventListener('DOMContentLoaded', initializeUndoControls);
