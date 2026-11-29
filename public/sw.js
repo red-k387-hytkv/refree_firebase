@@ -1,10 +1,10 @@
 // Bump this value whenever the atomic app-shell file set changes.
-const CACHE_VERSION = 'volleyball-referee-20261129-landscape-color-1';
+const CACHE_VERSION = 'volleyball-referee-20261129-blue-mark-default-1';
 const APP_SHELL = [
     './',
     './index.html',
-    './styles.css?v=20261129-landscape-color',
-    './script.js?v=20261129-nowake',
+    './styles.css?v=20261129-neutral-button-tone',
+    './script.js?v=20261129-blue-mark-default',
     './manifest.webmanifest',
     './img/rotation.png',
     './img/revers.png',

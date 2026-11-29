@@ -1,5 +1,9 @@
 let undoState = null;
 let playerEditState = null;
+let playerMarks = {};
+let teamColors = {};
+let activeMarkInput = null;
+let activeTeamColorSide = null;
 let language = 'en';
 let wakeLockSentinel = null;
 let wakeLockRequest = null;
@@ -12,6 +16,9 @@ let serveCounts = {
     left: 0,
     right: 0
 };
+
+const PLAYER_MARKS_STORAGE_KEY = 'volleyball-referee-player-marks-v1';
+const TEAM_COLORS_STORAGE_KEY = 'volleyball-referee-team-colors-v1';
 
 const translations = {
     en: {
@@ -28,7 +35,21 @@ const translations = {
         offlineReady: 'Offline ready. Add from the browser menu.',
         iosInstall: 'To install: Share → Add to Home Screen',
         install: 'Install app',
-        offlineUnavailable: 'Offline install unavailable. Online play still works.'
+        offlineUnavailable: 'Offline install unavailable. Online play still works.',
+        markTitle: 'Mark {side} player #{number}',
+        markText: 'Short label (optional)',
+        markTextPlaceholder: 'e.g. S, C, L',
+        markColor: 'Mark color',
+        markClear: 'Clear mark',
+        markCancel: 'Cancel',
+        markSave: 'Save',
+        markHint: 'Right-click or long-press a player number to add or edit a color and label.',
+        teamColorTitle: 'Set {side} team uniform color',
+        teamColorLabel: 'Uniform color',
+        teamColorReset: 'Reset color',
+        teamColorHint: 'Right-click or long-press a score to change the team color.',
+        markMissingNumber: 'Enter a player number before adding a mark.',
+        storageError: 'Changes could not be saved on this device. Check browser storage settings and try again.'
     },
     ja: {
         switchCourts: 'コート<br>交換',
@@ -44,9 +65,361 @@ const translations = {
         offlineReady: 'オフライン利用できます。ブラウザのメニューから追加してください。',
         iosInstall: 'インストール: 共有 → ホーム画面に追加',
         install: 'アプリを追加',
-        offlineUnavailable: 'オフライン機能非対応。オンライン利用はできます。'
+        offlineUnavailable: 'オフライン機能非対応。オンライン利用はできます。',
+        markTitle: '{side}チーム 背番号{number}の目印',
+        markText: '短い文字（任意）',
+        markTextPlaceholder: '例: S、主、L',
+        markColor: '目印の色',
+        markClear: '目印を消す',
+        markCancel: 'キャンセル',
+        markSave: '保存',
+        markHint: '背番号を右クリックまたは長押しすると、色と文字を設定・編集できます。',
+        teamColorTitle: '{side}チームのユニフォーム色',
+        teamColorLabel: 'ユニフォーム色',
+        teamColorReset: '色をリセット',
+        teamColorHint: '得点欄を右クリックまたは長押しすると、チーム色を変更できます。',
+        markMissingNumber: '目印を付ける前に背番号を入力してください。',
+        storageError: 'この端末に変更を保存できませんでした。ブラウザの保存設定を確認して、もう一度お試しください。'
     }
 };
+
+function getPlayerMarkKey(input) {
+    const match = input.id.match(/^(left|right)-player-/);
+    const number = input.value.trim();
+    return match && /^\d{1,2}$/.test(number) ? `${match[1]}:${number}` : null;
+}
+
+function showPlayerDataStorageError(error) {
+    console.error('Unable to access saved player data.', error);
+    const errorElement = document.getElementById('player-mark-error');
+    if (errorElement && document.getElementById('player-mark-dialog').open) {
+        errorElement.textContent = translations[language].storageError;
+        errorElement.hidden = false;
+        return;
+    }
+    window.alert(translations[language].storageError);
+}
+
+function loadPlayerMarks() {
+    try {
+        const savedMarks = localStorage.getItem(PLAYER_MARKS_STORAGE_KEY);
+        if (savedMarks === null) {
+            return {};
+        }
+
+        const parsedMarks = JSON.parse(savedMarks);
+        if (typeof parsedMarks !== 'object' || parsedMarks === null || Array.isArray(parsedMarks)) {
+            throw new TypeError('Saved player marks must be an object.');
+        }
+
+        Object.entries(parsedMarks).forEach(([key, mark]) => {
+            if (!/^(left|right):\d{1,2}$/.test(key)
+                || typeof mark !== 'object'
+                || mark === null
+                || typeof mark.text !== 'string'
+                || mark.text.length > 6
+                || typeof mark.color !== 'string'
+                || !/^#[\da-f]{6}$/i.test(mark.color)) {
+                throw new TypeError('Saved player mark has an invalid format.');
+            }
+        });
+        return parsedMarks;
+    } catch (error) {
+        showPlayerDataStorageError(error);
+        return {};
+    }
+}
+
+function storePlayerMarks(nextMarks) {
+    try {
+        localStorage.setItem(PLAYER_MARKS_STORAGE_KEY, JSON.stringify(nextMarks));
+    } catch (error) {
+        showPlayerDataStorageError(error);
+        return false;
+    }
+    playerMarks = nextMarks;
+    renderPlayerMarks();
+    return true;
+}
+
+function loadTeamColors() {
+    try {
+        const savedColors = localStorage.getItem(TEAM_COLORS_STORAGE_KEY);
+        if (savedColors === null) {
+            return {};
+        }
+
+        const parsedColors = JSON.parse(savedColors);
+        if (typeof parsedColors !== 'object' || parsedColors === null || Array.isArray(parsedColors)) {
+            throw new TypeError('Saved team colors must be an object.');
+        }
+        Object.entries(parsedColors).forEach(([side, color]) => {
+            if (!['left', 'right'].includes(side)
+                || typeof color !== 'string'
+                || !/^#[\da-f]{6}$/i.test(color)) {
+                throw new TypeError('Saved team color has an invalid format.');
+            }
+        });
+        return parsedColors;
+    } catch (error) {
+        showPlayerDataStorageError(error);
+        return {};
+    }
+}
+
+function storeTeamColors(nextColors) {
+    try {
+        localStorage.setItem(TEAM_COLORS_STORAGE_KEY, JSON.stringify(nextColors));
+    } catch (error) {
+        showPlayerDataStorageError(error);
+        return false;
+    }
+    teamColors = nextColors;
+    renderTeamColors();
+    return true;
+}
+
+function getReadableTextColor(hexColor) {
+    const color = hexColor.slice(1);
+    const channels = [0, 2, 4].map(index => parseInt(color.slice(index, index + 2), 16) / 255)
+        .map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+    const luminance = (0.2126 * channels[0]) + (0.7152 * channels[1]) + (0.0722 * channels[2]);
+    return luminance > 0.179 ? '#000000' : '#ffffff';
+}
+
+function renderTeamColors() {
+    const root = document.documentElement;
+    ['left', 'right'].forEach(side => {
+        const color = teamColors[side] || '';
+        const buttonColor = color || '#064566';
+        root.style.setProperty(`--${side}-team-button-color`, buttonColor);
+        root.style.setProperty(
+            `--${side}-team-button-text-color`,
+            color ? getReadableTextColor(color) : '#ffffff'
+        );
+        const scorePanel = document.querySelector(`.${side}-score`);
+        const coat = document.querySelector(`.${side}-coat`);
+        scorePanel.style.setProperty('--team-color', color);
+        scorePanel.style.setProperty('--team-text-color', color ? getReadableTextColor(color) : '');
+        coat.style.setProperty('--team-color', color);
+        coat.querySelectorAll('.player-cell').forEach(cell => {
+            cell.classList.toggle('team-colored', Boolean(color));
+        });
+        document.getElementById(`${side}-score`).title = translations[language].teamColorHint;
+    });
+}
+
+function renderPlayerMarks() {
+    document.querySelectorAll('.coat .player').forEach(input => {
+        const cell = input.closest('.player-cell');
+        const badge = cell.querySelector('.player-mark-badge');
+        const key = getPlayerMarkKey(input);
+        const mark = key ? playerMarks[key] : null;
+
+        cell.classList.toggle('has-mark', Boolean(mark));
+        cell.style.backgroundColor = mark ? mark.color : '';
+        badge.textContent = mark ? mark.text : '';
+        badge.hidden = !mark || !mark.text;
+        input.title = translations[language].markHint;
+    });
+}
+
+function updatePlayerMarkLanguage() {
+    const text = translations[language];
+    const isTeamColor = activeTeamColorSide !== null;
+    document.getElementById('player-mark-text-label').textContent = text.markText;
+    document.getElementById('player-mark-text-label').hidden = isTeamColor;
+    document.getElementById('player-mark-text').placeholder = text.markTextPlaceholder;
+    document.getElementById('player-mark-text').hidden = isTeamColor;
+    document.getElementById('player-mark-color-label').textContent = isTeamColor
+        ? text.teamColorLabel
+        : text.markColor;
+    document.getElementById('player-mark-clear').textContent = isTeamColor
+        ? text.teamColorReset
+        : text.markClear;
+    document.getElementById('player-mark-cancel').textContent = text.markCancel;
+    document.getElementById('player-mark-save').textContent = text.markSave;
+    renderPlayerMarks();
+    renderTeamColors();
+}
+
+function openPlayerMarkDialog(input) {
+    const key = getPlayerMarkKey(input);
+    if (!key) {
+        window.alert(translations[language].markMissingNumber);
+        return;
+    }
+
+    activeMarkInput = input;
+    activeTeamColorSide = null;
+    const mark = playerMarks[key];
+    const side = key.startsWith('left:') ? (language === 'ja' ? '左' : 'Left') : (language === 'ja' ? '右' : 'Right');
+    document.getElementById('player-mark-title').textContent = translations[language].markTitle
+        .replace('{side}', side)
+        .replace('{number}', input.value);
+    document.getElementById('player-mark-text').value = mark ? mark.text : '';
+    document.getElementById('player-mark-color').value = mark ? mark.color : '#add8e6';
+    document.getElementById('player-mark-clear').disabled = !mark;
+    document.getElementById('player-mark-error').hidden = true;
+    updatePlayerMarkLanguage();
+    document.getElementById('player-mark-dialog').showModal();
+}
+
+function openTeamColorDialog(side) {
+    activeMarkInput = null;
+    activeTeamColorSide = side;
+    const sideName = side === 'left'
+        ? (language === 'ja' ? '左' : 'Left')
+        : (language === 'ja' ? '右' : 'Right');
+    document.getElementById('player-mark-title').textContent = translations[language].teamColorTitle
+        .replace('{side}', sideName);
+    document.getElementById('player-mark-color').value = teamColors[side] || '#dceaf0';
+    document.getElementById('player-mark-clear').disabled = !teamColors[side];
+    document.getElementById('player-mark-error').hidden = true;
+    updatePlayerMarkLanguage();
+    document.getElementById('player-mark-dialog').showModal();
+}
+
+function initializePlayerMarking() {
+    playerMarks = loadPlayerMarks();
+    teamColors = loadTeamColors();
+    const dialog = document.getElementById('player-mark-dialog');
+    document.getElementById('player-mark-cancel').addEventListener('click', () => dialog.close());
+    document.getElementById('player-mark-save').addEventListener('click', () => {
+        if (activeTeamColorSide !== null) {
+            const nextColors = {
+                ...teamColors,
+                [activeTeamColorSide]: document.getElementById('player-mark-color').value
+            };
+            let stored = false;
+            performAction(() => {
+                stored = storeTeamColors(nextColors);
+            });
+            if (stored) {
+                dialog.close();
+            }
+            return;
+        }
+        if (!activeMarkInput) {
+            return;
+        }
+        const key = getPlayerMarkKey(activeMarkInput);
+        if (!key) {
+            return;
+        }
+        const nextMarks = { ...playerMarks };
+        nextMarks[key] = {
+            text: document.getElementById('player-mark-text').value.trim(),
+            color: document.getElementById('player-mark-color').value
+        };
+        let stored = false;
+        performAction(() => {
+            stored = storePlayerMarks(nextMarks);
+        });
+        if (stored) {
+            dialog.close();
+        }
+    });
+    document.getElementById('player-mark-clear').addEventListener('click', () => {
+        if (activeTeamColorSide !== null) {
+            const nextColors = { ...teamColors };
+            delete nextColors[activeTeamColorSide];
+            let stored = false;
+            performAction(() => {
+                stored = storeTeamColors(nextColors);
+            });
+            if (stored) {
+                dialog.close();
+            }
+            return;
+        }
+        if (!activeMarkInput) {
+            return;
+        }
+        const key = getPlayerMarkKey(activeMarkInput);
+        if (!key || !playerMarks[key]) {
+            return;
+        }
+        const nextMarks = { ...playerMarks };
+        delete nextMarks[key];
+        let stored = false;
+        performAction(() => {
+            stored = storePlayerMarks(nextMarks);
+        });
+        if (stored) {
+            dialog.close();
+        }
+    });
+    dialog.addEventListener('close', () => {
+        activeMarkInput = null;
+        activeTeamColorSide = null;
+        updatePlayerMarkLanguage();
+    });
+
+    document.querySelectorAll('.player-cell').forEach(cell => {
+        const input = cell.querySelector('.player');
+        let longPressTimer = null;
+        const cancelLongPress = () => {
+            if (longPressTimer !== null) {
+                window.clearTimeout(longPressTimer);
+                longPressTimer = null;
+            }
+        };
+
+        input.addEventListener('input', renderPlayerMarks);
+        cell.addEventListener('pointerdown', event => {
+            if (event.button !== 0 || !getPlayerMarkKey(input)) {
+                return;
+            }
+            cancelLongPress();
+            longPressTimer = window.setTimeout(() => {
+                longPressTimer = null;
+                input.blur();
+                openPlayerMarkDialog(input);
+            }, 550);
+        });
+        cell.addEventListener('pointerup', cancelLongPress);
+        cell.addEventListener('pointerleave', cancelLongPress);
+        cell.addEventListener('pointercancel', cancelLongPress);
+        cell.addEventListener('contextmenu', event => {
+            event.preventDefault();
+            cancelLongPress();
+            openPlayerMarkDialog(input);
+        });
+    });
+
+    document.querySelectorAll('.score').forEach(input => {
+        const side = input.id.startsWith('left-') ? 'left' : 'right';
+        let longPressTimer = null;
+        const cancelLongPress = () => {
+            if (longPressTimer !== null) {
+                window.clearTimeout(longPressTimer);
+                longPressTimer = null;
+            }
+        };
+        input.addEventListener('pointerdown', event => {
+            if (event.button !== 0) {
+                return;
+            }
+            cancelLongPress();
+            longPressTimer = window.setTimeout(() => {
+                longPressTimer = null;
+                input.blur();
+                openTeamColorDialog(side);
+            }, 550);
+        });
+        input.addEventListener('pointerup', cancelLongPress);
+        input.addEventListener('pointerleave', cancelLongPress);
+        input.addEventListener('pointercancel', cancelLongPress);
+        input.addEventListener('contextmenu', event => {
+            event.preventDefault();
+            cancelLongPress();
+            openTeamColorDialog(side);
+        });
+    });
+    renderPlayerMarks();
+    renderTeamColors();
+}
 
 function getGameState() {
     return {
@@ -60,7 +433,9 @@ function getGameState() {
             right: document.getElementById('right-serve-flag').value
         },
         fiveServeMode,
-        serveCounts: { ...serveCounts }
+        serveCounts: { ...serveCounts },
+        playerMarks: { ...playerMarks },
+        teamColors: { ...teamColors }
     };
 }
 
@@ -73,7 +448,9 @@ function statesAreEqual(first, second) {
         players: state.players,
         serveFlags: state.serveFlags,
         fiveServeMode: state.fiveServeMode,
-        serveCounts: state.serveCounts
+        serveCounts: state.serveCounts,
+        playerMarks: state.playerMarks,
+        teamColors: state.teamColors
     });
 
     return JSON.stringify(comparable(first)) === JSON.stringify(comparable(second));
@@ -112,6 +489,8 @@ function undoLastAction() {
     document.getElementById('right-serve-flag').value = undoState.serveFlags.right;
     fiveServeMode = undoState.fiveServeMode;
     serveCounts = { ...undoState.serveCounts };
+    storePlayerMarks({ ...undoState.playerMarks });
+    storeTeamColors({ ...undoState.teamColors });
     updateLanguage();
     updateFiveServeDisplay();
     updateServeHighlight();
@@ -168,6 +547,7 @@ function rotatePlayersClockwiseState(side) {
     playerIds.forEach((id, index) => {
         document.getElementById(id).value = playerValues[index];
     });
+    renderPlayerMarks();
     resetServeCountForServer(side);
 }
 
@@ -186,6 +566,7 @@ function rotatePlayersCounterClockwiseState(side) {
     playerIds.forEach((id, index) => {
         document.getElementById(id).value = playerValues[index];
     });
+    renderPlayerMarks();
     resetServeCountForServer(side);
 }
 
@@ -201,13 +582,20 @@ function resetAllPlayers() {
 }
 
 function resetAllPlayersState() {
+    if (Object.keys(playerMarks).length > 0 && !storePlayerMarks({})) {
+        return false;
+    }
     resetPlayers('left');
     resetPlayers('right');
+    renderPlayerMarks();
+    return true;
 }
 
 function resetAll() {
     performAction(() => {
-        resetAllPlayersState();
+        if (!resetAllPlayersState()) {
+            return;
+        }
         resetScoresState();
     });
 }
@@ -247,6 +635,26 @@ function swapCourt() {
 }
 
 function swapCourtState() {
+    const swappedColors = {};
+    if (teamColors.left) {
+        swappedColors.right = teamColors.left;
+    }
+    if (teamColors.right) {
+        swappedColors.left = teamColors.right;
+    }
+    if (Object.keys(teamColors).length > 0 && !storeTeamColors(swappedColors)) {
+        return;
+    }
+
+    const swappedMarks = {};
+    Object.entries(playerMarks).forEach(([key, mark]) => {
+        const side = key.startsWith('left:') ? 'right' : 'left';
+        swappedMarks[`${side}:${key.split(':')[1]}`] = mark;
+    });
+    if (Object.keys(playerMarks).length > 0 && !storePlayerMarks(swappedMarks)) {
+        return;
+    }
+
     const leftScore = document.getElementById('left-score').value;
     const rightScore = document.getElementById('right-score').value;
     document.getElementById('left-score').value = rightScore;
@@ -259,6 +667,7 @@ function swapCourtState() {
         leftPlayer.value = rightPlayer.value;
         rightPlayer.value = temp;
     }
+    renderPlayerMarks();
 
     const leftServeFlag = document.getElementById('left-serve-flag');
     const rightServeFlag = document.getElementById('right-serve-flag');
@@ -365,6 +774,7 @@ function updateLanguage() {
     document.getElementById('reset-all-button').textContent = text.resetAll;
     document.getElementById('undo-button').textContent = text.undo;
     document.getElementById('language-button').textContent = text.language;
+    updatePlayerMarkLanguage();
     updatePwaGuidance();
 }
 
@@ -543,6 +953,7 @@ async function registerServiceWorker() {
 }
 
 function initializeUndoControls() {
+    initializePlayerMarking();
     document.querySelectorAll('.coat .player').forEach(input => {
         input.addEventListener('focus', () => {
             playerEditState = getGameState();
