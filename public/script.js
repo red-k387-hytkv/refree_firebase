@@ -593,6 +593,9 @@ function resetAllPlayersState() {
 
 function resetAll() {
     performAction(() => {
+        if (Object.keys(teamColors).length > 0 && !storeTeamColors({})) {
+            return;
+        }
         if (!resetAllPlayersState()) {
             return;
         }
